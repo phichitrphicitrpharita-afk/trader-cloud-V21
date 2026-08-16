@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Trader Cloud Pro v21.1</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { 
+            --bg-gradient: radial-gradient(circle at top left, #1e1b4b, #0f172a 60%);
+            --glass-bg: rgba(30, 41, 59, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent: #3b82f6; --accent-glow: rgba(59, 130, 246, 0.4);
+            --green: #00fa9a; --green-glow: rgba(0, 250, 154, 0.2);
+            --red: #ff4757; --red-glow: rgba(255, 71, 87, 0.2);
+            --text: #f8fafc; --text-muted: #94a3b8;
+        }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            background: var(--bg-gradient); 
+            color: var(--text); 
+            display: flex; 
+            flex-direction: column;
+            min-height: 100vh; 
+            min-height: 100dvh; 
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            background: #0f172a;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .glass { background: var(--glass-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--glass-border); border-radius: 14px; }
+
+        #login-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #0f172a;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            text-align: center;
+        }
+        .login-logo { font-size: 2.2rem; font-weight: 800; color: #fff; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+        .login-logo i { color: var(--accent); filter: drop-shadow(0 0 12px var(--accent-glow)); }
+        .login-sub { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 25px; }
+        
+        .auth-container { width: 100%; max-width: 400px; background: rgba(30, 41, 59, 0.5); padding: 20px; border-radius: 16px; border: 1px solid var(--glass-border); }
+        .auth-tabs { display: flex; margin-bottom: 15px; background: rgba(0,0,0,0.3); border-radius: 8px; padding: 3px; }
+        .auth-tab { flex: 1; padding: 8px; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); background: none; border: none; cursor: pointer; border-radius: 6px; transition: 0.2s; }
+        .auth-tab.active { background: var(--accent); color: white; }
+
+        .login-input { width: 100%; padding: 12px 16px; background: rgba(0,0,0,0.4); border: 1px solid var(--glass-border); border-radius: 10px; color: white; font-size: 0.95rem; margin-bottom: 12px; outline: none; }
+        .login-input:focus { border-color: var(--accent); }
+        .login-btn { width: 100%; padding: 12px; background: var(--accent); color: white; font-weight: 700; border: none; border-radius: 10px; cursor: pointer; font-size: 1rem; box-shadow: 0 4px 15px var(--accent-glow); margin-top: 5px; }
+
+        .mobile-header { padding: 14px 16px 10px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); background: rgba(15, 23, 42, 0.95); z-index: 10; flex-shrink: 0; }
+        .logo { font-size: 1rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 6px; }
+        .logo i { color: var(--accent); font-size: 1.2rem; }
+        .header-right { display: flex; align-items: center; gap: 8px; }
+        .top-balance { font-size: 0.75rem; color: var(--text-muted); background: rgba(255,255,255,0.05); padding: 5px 10px; border-radius: 20px; border: 1px solid var(--glass-border); font-weight: 700; }
+        .top-balance span { color: var(--green); }
+        .logout-btn { background: none; border: none; color: var(--red); cursor: pointer; font-size: 0.9rem; padding: 5px; }
+
+        .main-content { flex: 1; padding: 12px 14px 95px 14px; overflow-y: auto; position: relative; }
+        .tab-content { display: none; animation: fadeIn 0.2s ease forwards; max-width: 800px; margin: 0 auto; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .quick-trade-container { padding: 12px; margin-bottom: 12px; }
+        .quick-trade-title { font-size: 0.85rem; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+        .quick-trade-title i { color: var(--accent); }
+        .mode-badge { font-size: 0.65rem; background: rgba(0, 250, 154, 0.15); color: var(--green); padding: 2px 6px; border-radius: 10px; border: 1px solid var(--green); }
+
+        .quick-trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+        .input-box { display: flex; flex-direction: column; gap: 3px; }
+        .input-box label { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .input-box input, .input-box select { width: 100%; padding: 8px 10px; background: rgba(0,0,0,0.4); border: 1px solid var(--glass-border); color: white; border-radius: 8px; outline: none; font-size: 0.85rem; }
+        .input-box input:focus, .input-box select:focus { border-color: var(--accent); }
+        
+        .qt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .qt-btn { padding: 10px; border-radius: 8px; font-weight: 800; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.95rem; }
+        .qt-win { background: rgba(0, 250, 154, 0.2); color: var(--green); border: 1px solid var(--green); }
+        .qt-win:active { background: var(--green); color: #000; }
+        .qt-loss { background: rgba(255, 71, 87, 0.2); color: var(--red); border: 1px solid var(--red); }
+        .qt-loss:active { background: var(--red); color: white; }
+
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .stat-card { padding: 12px; display: flex; flex-direction: column; justify-content: center; }
+        .stat-label { color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; font-weight: 600; margin-bottom: 4px; }
+        .stat-value { font-size: 1.2rem; font-weight: 800; }
+
+        .chart-container { padding: 12px; height: 220px; margin-bottom: 12px; display: flex; flex-direction: column; }
+        .chart-header { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+        .chart-wrapper { flex: 1; position: relative; width: 100%; height: 100%; }
+
+        .history-list { display: flex; flex-direction: column; gap: 8px; }
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; }
+        .h-left { display: flex; align-items: center; gap: 10px; }
+        .h-icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; }
+        .h-icon.win { background: var(--green-glow); color: var(--green); }
+        .h-icon.loss { background: var(--red-glow); color: var(--red); }
+        .h-info strong { font-size: 0.85rem; display: block; margin-bottom: 1px; }
+        .h-info span { color: var(--text-muted); font-size: 0.68rem; }
+        .h-right { text-align: right; }
+        .h-amount { font-size: 0.9rem; font-weight: 700; display: block; margin-bottom: 1px; }
+        .h-balance { color: var(--text-muted); font-size: 0.68rem; }
+        .h-actions { display: flex; gap: 4px; margin-left: 8px; }
+        .action-btn { background: rgba(255,255,255,0.05); border: none; cursor: pointer; width: 26px; height: 26px; border-radius: 6px; color: var(--text); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; }
+
+        #calendar-modal {
+            position: fixed; bottom: 0; left: 0; width: 100%; background: #151f32; border-top: 2px solid var(--accent);
+    border-radius: 20px 20px 0 0; padding: 20px; z-index: 150; 
+    transform: translateY(100%); 
+    transition: transform 0.3s cubic-bezier(0.19, 1, 0.22, 1); 
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
+    display: none; /* ซ่อนไม่ให้มีพื้นที่เหลือค้างด้านล่าง */
+        }
+        #calendar-modal.show { 
+            transform: translateY(0); 
+            display: block; /* แสดงขึ้นมาเมื่อมีคลาส show */
+        }
+
+        .bottom-nav { 
+            position: absolute; bottom: 0; left: 0; width: 100%; 
+            background: rgba(15, 23, 42, 0.95); 
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid var(--glass-border); 
+            display: flex; justify-content: space-around; 
+            padding: 12px 0 16px 0; z-index: 100; 
+        }
+        .nav-item { 
+            display: flex; flex-direction: column; align-items: center; gap: 5px; 
+            color: rgba(148, 163, 184, 0.45); 
+            font-size: 0.75rem; 
+            font-weight: 700; cursor: pointer; 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            flex: 1; 
+            position: relative;
+        }
+        .nav-item i { 
+            font-size: 1.45rem; 
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease;
+        }
+        .nav-item span {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        
+        .nav-item.active { 
+            color: var(--accent); 
+            transform: translateY(-4px); 
+        }
+        .nav-item.active i {
+            transform: scale(1.15); 
+            filter: drop-shadow(0 0 10px var(--accent-glow));
+        }
+
+        .settings-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+        .settings-row { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--glass-border); }
+        .settings-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .settings-control { display: flex; gap: 8px; width: 100%; }
+        .settings-control input, .settings-control select { flex: 1; padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,0.3); color: white; border: 1px solid var(--glass-border); font-size: 0.9rem; }
+        .settings-btn { padding: 8px 14px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<audio id="snd-win" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+<audio id="snd-loss" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"></audio>
+
+<div class="app-container">
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen">
+        <div class="login-logo"><i class="fa-solid fa-bolt"></i> TraderCloud</div>
+        <div class="login-sub">ระบบบันทึกสถิติการเทรดผ่านอีเมลระดับโปร</div>
+        
+        <div class="auth-container">
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="tabLoginBtn" onclick="switchAuthMode('login')">เข้าสู่ระบบ</button>
+                <button class="auth-tab" id="tabRegisterBtn" onclick="switchAuthMode('register')">สมัครสมาชิก</button>
+            </div>
+            
+            <input type="email" id="authEmail" class="login-input" placeholder="อีเมลของคุณ (Email)">
+            <input type="password" id="authPassword" class="login-input" placeholder="รหัสผ่าน (Password)">
+            <button class="login-btn" id="authSubmitBtn" onclick="handleAuth()">เข้าสู่ระบบ</button>
+        </div>
+    </div>
+
+    <!-- Mobile Top Header -->
+    <div class="mobile-header">
+        <div class="logo"><i class="fa-solid fa-bolt"></i> <span id="welcomeUserText" style="max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Trader</span></div>
+        <div class="header-right">
+            <div class="top-balance">Bal: <span id="headerBalText">$0</span></div>
+            <button class="logout-btn" onclick="handleLogout()" title="ออกจากระบบ"><i class="fa-solid fa-right-from-bracket"></i></button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        
+        <!-- Dashboard -->
+        <div id="dashboard" class="tab-content active">
+            
+            <!-- Quick Trade Bar -->
+            <div class="quick-trade-container glass">
+                <div class="quick-trade-title">
+                    <span><i class="fa-solid fa-fire"></i> บันทึกด่วน (RR System)</span>
+                    <span class="mode-badge" id="selectedAssetBadge">XAUUSD</span>
+                </div>
+                
+                <div class="quick-trade-grid">
+                    <div class="input-box">
+                        <label>เลือกคู่เงิน / ตลาด</label>
+                        <select id="assetSelect">
+                            <option value="XAUUSD">🥇 ทองคำ (XAUUSD)</option>
+                            <option value="BTCUSD">🪙 บิตคอยน์ (BTCUSD)</option>
+                            <option value="ETHUSD">Ξ อีเธอเรียม (ETHUSD)</option>
+                            <option value="EURUSD">💶 ยูโร (EURUSD)</option>
+                            <option value="GBPUSD">💷 ปอนด์ (GBPUSD)</option>
+                            <option value="USDJPY">💴 เยน (USDJPY)</option>
+                            <option value="US30">📈 ดาวโจนส์ (US30)</option>
+                            <option value="NAS100">💻 แนสแด็ก (NAS100)</option>
+                            <option value="OIL">🛢 น้ำมัน (OIL)</option>
+                            <option value="SOLUSD">⚡ โซลานา (SOLUSD)</option>
+                        </select>
+                    </div>
+                    <div class="input-box">
+                        <label>ทุนเริ่มต้น ($)</label>
+                        <input type="number" id="homeCapitalInput" value="10000" onchange="updateCapitalFromHome(this.value)">
+                    </div>
+                </div>
+
+                <div class="quick-trade-grid" style="margin-bottom: 8px;">
+                    <div class="input-box">
+                        <label>ความเสี่ยง ($)</label>
+                        <input type="number" id="riskAmount" value="100">
+                    </div>
+                    <div class="input-box">
+                        <label>RR Ratio (1:X)</label>
+                        <input type="number" id="rrRatio" value="2">
+                    </div>
+                </div>
+                
+                <div class="qt-actions">
+                    <button class="qt-btn qt-win" onclick="addTrade('win')"><i class="fa-solid fa-arrow-trend-up"></i> WIN</button>
+                    <button class="qt-btn qt-loss" onclick="addTrade('loss')"><i class="fa-solid fa-arrow-trend-down"></i> LOSS</button>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card glass">
+                    <div class="stat-label">Net Profit</div>
+                    <div class="stat-value" id="netProfitText">$0</div>
+                </div>
+                <div class="stat-card glass">
+                    <div class="stat-label">Win Rate</div>
+                    <div class="stat-value" id="winRateText">0%</div>
+                </div>
+            </div>
+
+            <!-- กราฟแนวโน้ม -->
+            <div class="chart-container glass">
+                <div class="chart-header">
+                    <span><i class="fa-solid fa-chart-line"></i> Performance Score Trend</span>
+                    <span id="totalTradesBadge" style="font-size: 0.7rem; color: var(--accent);">0 Trades</span>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="equityChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Calendar -->
+        <div id="calendar-tab" class="tab-content">
+            <div style="font-size:1.1rem; font-weight:800; margin-bottom:6px;">Calendar Planner</div>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:10px;"><i class="fa-solid fa-circle-info"></i> จิ้มเลือกวันที่ต้องการ เพื่อบันทึก Win/Loss ได้ทันที</div>
+            <div id="calendar" class="glass" style="padding:10px; min-height: 400px; font-size: 0.8rem;"></div>
+        </div>
+
+        <!-- Calendar Quick Action Modal -->
+        <div id="calendar-modal">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <strong id="modalDateTitle" style="font-size:0.95rem; color:var(--accent);">เลือกผลลัพธ์วันที่</strong>
+                <button onclick="closeModal()" style="background:none; border:none; color:var(--text-muted); font-size:1rem; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:10px;">บันทึกด่วนสำหรับวันที่เลือกโดยใช้ค่าความเสี่ยงปัจจุบัน</div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <button class="qt-btn qt-win" onclick="modalAddTrade('win')"><i class="fa-solid fa-check"></i> WIN</button>
+                <button class="qt-btn qt-loss" onclick="modalAddTrade('loss')"><i class="fa-solid fa-xmark"></i> LOSS</button>
+            </div>
+        </div>
+
+        <!-- History -->
+        <div id="history-tab" class="tab-content">
+            <div style="font-size:1.1rem; font-weight:800; margin-bottom:10px;">Transactions Log</div>
+            <div class="history-list" id="historyBody"></div>
+        </div>
+
+        <!-- Settings -->
+        <div id="settings-tab" class="tab-content">
+            <div style="font-size:1.1rem; font-weight:800; margin-bottom:10px;">Settings</div>
+            
+            <div class="settings-card glass">
+                <div class="settings-row">
+                    <strong style="font-size:0.9rem;">บัญชีผู้ใช้งาน (Account Email)</strong>
+                    <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; border: 1px solid var(--glass-border);">
+                        <span id="settingEmailDisplay" style="font-size: 0.85rem; color: var(--accent); font-weight: 600;">-</span>
+                        <span style="font-size: 0.65rem; background: rgba(0, 250, 154, 0.15); color: var(--green); padding: 2px 8px; border-radius: 10px; border: 1px solid var(--green);">Active</span>
+                    </div>
+                </div>
+
+                <div class="settings-row">
+                    <strong style="font-size:0.9rem;">ทุนเริ่มต้น (Initial Capital)</strong>
+                    <div class="settings-control">
+                        <input type="number" id="settingCapital">
+                        <button class="settings-btn" style="background:var(--accent); color:white;" onclick="updateCapital()">บันทึก</button>
+                    </div>
+                </div>
+                
+                <div class="settings-row">
+                    <strong style="font-size:0.9rem;">สกุลเงินหลัก</strong>
+                    <div class="settings-control">
+                        <select id="currencySelect" onchange="changeCurrency(this.value)">
+                            <option value="$">USD ($)</option>
+                            <option value="฿">THB (฿)</option>
+                            <option value="€">EUR (€)</option>
+                            <option value="£">GBP (£)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="settings-row">
+                    <strong style="font-size:0.9rem; color:var(--red);">รีเซ็ตประวัติการเทรดบัญชีนี้</strong>
+                    <button class="settings-btn" style="background:rgba(255, 71, 87, 0.15); color:var(--red); border:1px solid var(--red);" onclick="resetAllData()"><i class="fa-solid fa-trash"></i> ล้างข้อมูล</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="showTab('dashboard', this)"><i class="fa-solid fa-chart-pie"></i><span>Dash</span></div>
+        <div class="nav-item" onclick="showTab('calendar-tab', this)"><i class="fa-solid fa-calendar-days"></i><span>Calendar</span></div>
+        <div class="nav-item" onclick="showTab('history-tab', this)"><i class="fa-solid fa-receipt"></i><span>History</span></div>
+        <div class="nav-item" onclick="showTab('settings-tab', this)"><i class="fa-solid fa-sliders"></i><span>Settings</span></div>
+    </div>
+
+</div>
+
+<script>
+    let isRegisterMode = false;
+    let currentEmail = localStorage.getItem('trader_current_email_v21');
+    
+    let trades = [];
+    let initialCapital = 10000;
+    let currency = '$';
+    
+    let chart = null, calendar = null;
+    let selectedCalendarDate = '';
+
+    window.onload = function() {
+        if(currentEmail) {
+            loadUserData();
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('welcomeUserText').innerText = currentEmail;
+            document.getElementById('settingEmailDisplay').innerText = currentEmail;
+            document.getElementById('settingCapital').value = initialCapital;
+            document.getElementById('homeCapitalInput').value = initialCapital;
+        }
+        
+        document.getElementById('assetSelect').addEventListener('change', function() {
+            document.getElementById('selectedAssetBadge').innerText = this.value;
+        });
+
+        initChart();
+        initCalendar();
+        if(currentEmail) updateUI();
+    };
+
+    function switchAuthMode(mode) {
+        isRegisterMode = (mode === 'register');
+        document.getElementById('tabLoginBtn').classList.toggle('active', !isRegisterMode);
+        document.getElementById('tabRegisterBtn').classList.toggle('active', isRegisterMode);
+        document.getElementById('authSubmitBtn').innerText = isRegisterMode ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
+    }
+
+    function validateEmail(email) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    function handleAuth() {
+        const email = document.getElementById('authEmail').value.trim().toLowerCase();
+        const pass = document.getElementById('authPassword').value.trim();
+        
+        if(!email || !pass) return alert("กรุณากรอกอีเมลและรหัสผ่านให้ครบถ้วน");
+        if(!validateEmail(email)) return alert("รูปแบบอีเมลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง");
+        if(pass.length < 6) return alert("รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร");
+
+        let usersDb = JSON.parse(localStorage.getItem('trader_users_db_v21')) || {};
+
+        if(isRegisterMode) {
+            if(usersDb[email]) return alert("อีเมลนี้ถูกใช้งานแล้ว กรุณาเข้าสู่ระบบ");
+            usersDb[email] = {
+                password: pass,
+                trades: [],
+                initialCapital: 10000,
+                currency: '$'
+            };
+            localStorage.setItem('trader_users_db_v21', JSON.stringify(usersDb));
+            alert("สมัครสมาชิกสำเร็จ! กรุณาเข้าสู่ระบบ");
+            switchAuthMode('login');
+        } else {
+            if(!usersDb[email] || usersDb[email].password !== pass) {
+                return alert("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+            }
+            currentEmail = email;
+            localStorage.setItem('trader_current_email_v21', currentEmail);
+            loadUserData();
+            
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('welcomeUserText').innerText = currentEmail;
+            document.getElementById('settingEmailDisplay').innerText = currentEmail;
+            document.getElementById('settingCapital').value = initialCapital;
+            document.getElementById('homeCapitalInput').value = initialCapital;
+            document.getElementById('currencySelect').value = currency;
+            updateUI();
+            if(calendar) { calendar.render(); calendar.updateSize(); }
+        }
+    }
+
+    function loadUserData() {
+        let usersDb = JSON.parse(localStorage.getItem('trader_users_db_v21')) || {};
+        if(usersDb[currentEmail]) {
+            trades = usersDb[currentEmail].trades || [];
+            initialCapital = usersDb[currentEmail].initialCapital ?? 10000;
+            currency = usersDb[currentEmail].currency || '$';
+        }
+    }
+
+    function saveUserData() {
+        if(!currentEmail) return;
+        let usersDb = JSON.parse(localStorage.getItem('trader_users_db_v21')) || {};
+        if(usersDb[currentEmail]) {
+            usersDb[currentEmail].trades = trades;
+            usersDb[currentEmail].initialCapital = initialCapital;
+            usersDb[currentEmail].currency = currency;
+            localStorage.setItem('trader_users_db_v21', JSON.stringify(usersDb));
+        }
+    }
+
+    function handleLogout() {
+        if(confirm("ต้องการออกจากระบบใช่ไหม?")) {
+            localStorage.removeItem('trader_current_email_v21');
+            location.reload();
+        }
+    }
+
+    function showTab(tabId, elementClicked) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(m => m.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        elementClicked.classList.add('active');
+        if(tabId === 'calendar-tab' && calendar) {
+            setTimeout(() => { calendar.render(); calendar.updateSize(); }, 100);
+        }
+    }
+
+    function changeCurrency(val) {
+        currency = val;
+        saveUserData();
+        updateUI();
+    }
+
+    function updateUI() {
+        let current = initialCapital;
+        let wins = 0;
+        let historyHtml = '';
+        let scorePoints = [0];
+        let labels = ['Start'];
+        let currentScore = 0;
+
+        trades.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+        trades.forEach((t, index) => {
+            current += t.profit;
+            if (current < 0) current = 0; 
+            
+            if(t.profit >= 0) {
+                wins++;
+                currentScore += 1;
+            } else {
+                currentScore -= 1;
+            }
+
+            scorePoints.push(currentScore);
+            labels.push('T' + (index + 1));
+            
+            const isWin = t.profit >= 0;
+            const icon = isWin ? '<i class="fa-solid fa-arrow-trend-up"></i>' : '<i class="fa-solid fa-arrow-trend-down"></i>';
+            const colorClass = isWin ? 'win' : 'loss';
+            const colorHex = isWin ? 'var(--green)' : 'var(--red)';
+            
+            historyHtml = `
+            <div class="history-item glass">
+                <div class="h-left">
+                    <div class="h-icon ${colorClass}">${icon}</div>
+                    <div class="h-info">
+                        <strong>${t.asset || 'XAUUSD'} (${t.type.toUpperCase()})</strong>
+                        <span>${t.date}</span>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center;">
+                    <div class="h-right">
+                        <span class="h-amount" style="color:${colorHex}">${isWin?'+':''}${currency}${Math.abs(t.profit).toLocaleString()}</span>
+                        <span class="h-balance">Bal: ${currency}${current.toLocaleString()}</span>
+                    </div>
+                    <div class="h-actions">
+                        <button class="action-btn" onclick="editTrade(${t.id})" style="color:var(--accent)"><i class="fa-solid fa-pen"></i></button>
+                        <button class="action-btn" onclick="deleteTrade(${t.id})" style="color:var(--red)"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            </div>` + historyHtml;
+        });
+
+        const netProfit = current - initialCapital;
+        document.getElementById('headerBalText').innerText = currency + current.toLocaleString();
+        
+        const netEl = document.getElementById('netProfitText');
+        netEl.innerText = (netProfit >= 0 ? '+' : '') + currency + netProfit.toLocaleString();
+        netEl.style.color = netProfit >= 0 ? 'var(--green)' : 'var(--red)';
+        
+        document.getElementById('winRateText').innerText = trades.length ? ((wins/trades.length)*100).toFixed(0) + '%' : '0%';
+        document.getElementById('totalTradesBadge').innerText = trades.length + ' Trades';
+        document.getElementById('historyBody').innerHTML = historyHtml || '<div style="text-align:center; padding:30px; color:var(--text-muted); font-size:0.85rem;">ยังไม่มีประวัติ เริ่มเทรดกันเลย!</div>';
+        
+        if(chart) {
+            chart.data.labels = labels;
+            chart.data.datasets[0].data = scorePoints;
+            chart.update();
+        }
+    }
+
+    function addTrade(type) {
+        const asset = document.getElementById('assetSelect').value;
+        const risk = parseFloat(document.getElementById('riskAmount').value) || 0;
+        const rr = parseFloat(document.getElementById('rrRatio').value) || 0;
+        if(risk <= 0 || rr <= 0) return alert("กรุณากรอกความเสี่ยงและ RR ให้ถูกต้องครับ");
+        
+        const profit = type === 'win' ? (risk * rr) : -risk;
+        trades.push({ id: Date.now(), date: new Date().toISOString().split('T')[0], profit, type, asset });
+        document.getElementById(profit >= 0 ? 'snd-win' : 'snd-loss').play();
+        
+        saveAndRefresh();
+    }
+
+    function modalAddTrade(type) {
+        if(!selectedCalendarDate) return;
+        const asset = document.getElementById('assetSelect').value;
+        const risk = parseFloat(document.getElementById('riskAmount').value) || 100;
+        const rr = parseFloat(document.getElementById('rrRatio').value) || 2;
+        
+        const profit = type === 'win' ? (risk * rr) : -risk;
+        trades.push({ id: Date.now(), date: selectedCalendarDate, profit, type, asset });
+        document.getElementById(profit >= 0 ? 'snd-win' : 'snd-loss').play();
+        
+        closeModal();
+        saveAndRefresh();
+    }
+
+    function closeModal() {
+        document.getElementById('calendar-modal').classList.remove('show');
+    }
+
+    function editTrade(id) {
+        const t = trades.find(t => t.id === id);
+        if(!t) return;
+        const newAmt = prompt(`แก้ไขกำไร/ขาดทุนของคู่เงิน ${t.asset} (ใส่ - ถ้าขาดทุน):`, t.profit);
+        if(newAmt !== null && newAmt.trim() !== '') {
+            t.profit = parseFloat(newAmt) || 0;
+            t.type = t.profit >= 0 ? 'win' : 'loss';
+            saveAndRefresh();
+        }
+    }
+
+    function deleteTrade(id) {
+        if(confirm("ลบรายการนี้?")) {
+            trades = trades.filter(t => t.id !== id);
+            saveAndRefresh();
+        }
+    }
+
+    function updateCapitalFromHome(val) {
+        const num = parseFloat(val);
+        if(!isNaN(num)) {
+            initialCapital = num;
+            document.getElementById('settingCapital').value = initialCapital;
+            saveAndRefresh();
+        }
+    }
+
+    function updateCapital() {
+        const val = parseFloat(document.getElementById('settingCapital').value);
+        if(!isNaN(val)) {
+            initialCapital = val;
+            document.getElementById('homeCapitalInput').value = initialCapital;
+            saveAndRefresh();
+            alert("บันทึกทุนเริ่มต้นเรียบร้อย!");
+        }
+    }
+
+    function resetAllData() {
+        if(confirm("ล้างประวัติการเทรดทั้งหมดของบัญชีนี้?")) {
+            trades = [];
+            saveAndRefresh();
+        }
+    }
+
+    function saveAndRefresh() {
+        saveUserData();
+        updateUI();
+        if(calendar) {
+            calendar.removeAllEvents();
+            calendar.addEventSource(trades.map(t => ({ 
+                title: `${t.asset} ${(t.profit >= 0 ? '+' : '')}${t.profit}`, 
+                start: t.date, 
+                backgroundColor: t.profit >= 0 ? '#00fa9a' : '#ff4757', 
+                borderColor: 'transparent' 
+            })));
+        }
+    }
+
+    function initChart() {
+        const ctx = document.getElementById('equityChart').getContext('2d');
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: { 
+                labels: ['Start'], 
+                datasets: [{ 
+                    data: [0], 
+                    borderColor: '#3b82f6', 
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 3,
+                    pointBackgroundColor: '#3b82f6'
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                plugins: { 
+                    legend: { display: false }, 
+                    tooltip: { 
+                        callbacks: { 
+                            label: (ctx) => 'Score Trend: ' + (ctx.raw > 0 ? '+' + ctx.raw : ctx.raw) + ' ไม้' 
+                        } 
+                    } 
+                }, 
+                scales: { 
+                    y: { 
+                        grid: { color: 'rgba(255,255,255,0.05)' }, 
+                        ticks: { color: '#94a3b8', font: { size: 9 }, stepSize: 1 } 
+                    },
+                    x: { 
+                        grid: { display: false }, 
+                        ticks: { color: '#94a3b8', font: { size: 9 }, maxTicksLimit: 6 } 
+                    }
+                } 
+            }
+        });
+    }
+
+    function initCalendar() {
+        calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+            initialView: 'dayGridMonth', height: 'auto',
+            headerToolbar: { left: 'prev,next', center: 'title', right: 'today' },
+            events: trades.map(t => ({ 
+                title: `${t.asset} ${(t.profit >= 0 ? '+' : '')}${t.profit}`, 
+                start: t.date, 
+                backgroundColor: t.profit >= 0 ? '#00fa9a' : '#ff4757', 
+                borderColor: 'transparent' 
+            })),
+            dateClick: function(info) {
+                selectedCalendarDate = info.dateStr;
+                document.getElementById('modalDateTitle').innerText = 'บันทึกผลวันที่: ' + selectedCalendarDate;
+                document.getElementById('calendar-modal').classList.add('show');
+            }
+        });
+        calendar.render();
+    }
+    
+</script>
+</body>
+</html>
